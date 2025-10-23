@@ -1,9 +1,10 @@
 import React, { useContext } from 'react';
-import { View, FlatList, Text, TouchableOpacity, StyleSheet, Image} from 'react-native';
+import { FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { songs } from '../data/tracks';
+import MiniPlayer from '../components/MiniPlayer';
 import { PlayerContext } from '../context/PlayerContext';
-import MiniPlayer from '../components/MiniPlayer'
+import { songs } from '../data/tracks';
+
 export default function PlaylistScreen({ navigation }) {
   const {
     currentSong,
@@ -12,26 +13,22 @@ export default function PlaylistScreen({ navigation }) {
     isPlaying,
   } = useContext(PlayerContext);
 
+  const handleSongPress = (item, index) => {
+    playSong(item, index);               
+    navigation.navigate('Player', { index }); 
+  };
+
   const renderItem = ({ item, index }) => {
     const isCurrent = currentSong?.id === item.id;
     return (
-      <View
-        style={[
-          styles.songItem,
-          isCurrent && styles.playingSong,
-        ]}
-      >
-        <TouchableOpacity
-          onPress={() => {
-            playSong(item, index); 
-          }}
-        >
+      <View style={[styles.songItem, isCurrent && styles.playingSong]}>
+        <TouchableOpacity onPress={() => handleSongPress(item, index)}>
           <Image source={item.cover} style={styles.cover} />
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.infoContainer}
-          onPress={() => navigation.navigate('Player', { index })}
+          onPress={() => handleSongPress(item, index)}
         >
           <Text style={styles.title}>{item.title}</Text>
           <Text style={styles.artist}>{item.artist}</Text>
@@ -46,7 +43,7 @@ export default function PlaylistScreen({ navigation }) {
             />
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity onPress={() => playSong(item, index)}>
+          <TouchableOpacity onPress={() => handleSongPress(item, index)}>
             <Icon
               name="play-circle-outline"
               size={36}
@@ -66,7 +63,6 @@ export default function PlaylistScreen({ navigation }) {
         renderItem={renderItem}
       />
       <MiniPlayer navigation={navigation} />
-
     </View>
   );
 }

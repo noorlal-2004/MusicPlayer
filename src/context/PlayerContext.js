@@ -27,12 +27,24 @@ export const PlayerProvider = ({ children }) => {
 
   useEffect(() => {
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+      clearInterval(intervalRef.current);
       if (soundRef.current) soundRef.current.release();
     };
   }, []);
 
+  const startPositionTracking = (sound) => {
+    clearInterval(intervalRef.current);
+    intervalRef.current = setInterval(() => {
+      if (sound && isPlaying) {
+        sound.getCurrentTime((seconds) => {
+          setPosition(seconds);
+        });
+      }
+    }, 500);
+  };
+
   const playSong = (song, index = null) => {
+    if (!song) return;
     if (soundRef.current) {
       soundRef.current.stop();
       soundRef.current.release();
@@ -53,14 +65,14 @@ export const PlayerProvider = ({ children }) => {
       setDuration(dur);
       setCurrentSong(song);
       if (index !== null) setCurrentIndex(index);
-      setIsPlaying(true);
 
+      setIsPlaying(true);
+      soundRef.current = sound;
       sound.play((success) => {
         clearInterval(intervalRef.current);
-
         if (success) {
           if (repeatRef.current) {
-            playSong(song, index);
+            playSong(song, index); 
           } else if (shuffleRef.current) {
             playRandom(index);
           } else {
@@ -70,14 +82,8 @@ export const PlayerProvider = ({ children }) => {
           console.log('Playback failed');
         }
       });
-
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      intervalRef.current = setInterval(() => {
-        sound.getCurrentTime((seconds) => setPosition(seconds));
-      }, 500);
+      startPositionTracking(sound);
     });
-
-    soundRef.current = sound;
   };
 
   const playNext = () => {
@@ -101,18 +107,29 @@ export const PlayerProvider = ({ children }) => {
 
   const togglePlayPause = () => {
     if (!soundRef.current) return;
+    const sound = soundRef.current;
     if (isPlaying) {
-      soundRef.current.pause();
+      sound.pause();
+      clearInterval(intervalRef.current);
       setIsPlaying(false);
     } else {
-      soundRef.current.play();
+      sound.play((success) => {
+        clearInterval(intervalRef.current);
+        if (success) {
+          if (repeatRef.current) playSong(currentSong, currentIndex);
+          else if (shuffleRef.current) playRandom(currentIndex);
+          else playNext();
+        }
+      });
       setIsPlaying(true);
+      startPositionTracking(sound);
     }
   };
 
   const stopSong = () => {
     if (soundRef.current) {
       soundRef.current.stop();
+      clearInterval(intervalRef.current);
       setPosition(0);
       setIsPlaying(false);
     }
@@ -122,26 +139,27 @@ export const PlayerProvider = ({ children }) => {
     if (soundRef.current && duration > 0) {
       soundRef.current.setCurrentTime(newPosition);
       setPosition(newPosition);
+      if (isPlaying) startPositionTracking(soundRef.current);
     }
   };
-
+  
   return (
     <PlayerContext.Provider
       value={{
         currentSong,
         currentIndex,
         isPlaying,
-        playSong,
-        togglePlayPause,
-        stopSong,
-        playNext,
-        playPrev,
         position,
         duration,
         repeat,
         setRepeat,
         shuffle,
         setShuffle,
+        playSong,
+        togglePlayPause,
+        stopSong,
+        playNext,
+        playPrev,
         seekTo,
       }}
     >
